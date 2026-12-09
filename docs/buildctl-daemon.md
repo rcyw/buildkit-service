@@ -34,10 +34,16 @@ The chart creates only a ClusterIP Service by default. It does not terminate
 TLS. Use port-forwarding for local administration, or put an HTTPS
 ingress/reverse proxy in front of the Service for remote access.
 
+For a Kubernetes deployment, create a Secret with a `token` key and set
+`buildctlDaemon.auth.existingSecretName` to its name. The chart mounts that
+Secret and does not copy its value into Helm release history. If
+`existingSecretName` is empty, the chart instead creates a Secret from
+`buildctlDaemon.auth.token` for compatibility with existing deployments.
+
 The examples below use:
 
 ```bash
-TOKEN='<TOKEN>'   # the token configured via buildctlDaemon.auth.token
+TOKEN='<TOKEN>'   # the token in the mounted Secret
 BASE='http://127.0.0.1:18080'
 ```
 

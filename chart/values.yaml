@@ -227,9 +227,10 @@ buildctlDaemon:
     port: 6060
     protocol: TCP
   auth:
-    # Bearer token required by the HTTP API. REQUIRED: set your own random
-    # secret at install time, for example:
-    #   --set buildctlDaemon.auth.token=$(openssl rand -hex 32)
+    # Bearer token required by the HTTP API. Use an existing Kubernetes Secret
+    # with a "token" key to keep the token out of Helm values and release history.
+    # When existingSecretName is empty, token creates a Helm-managed Secret.
+    existingSecretName: ""
     token: ""
   container:
     name: buildctl-daemon

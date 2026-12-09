@@ -28,6 +28,14 @@ class ChartTests(unittest.TestCase):
                 for c in d['spec']['template']['spec']['containers']:
                     self.assertFalse(any(e['name'].startswith('OTEL_') for e in c.get('env',[])))
 
+    def test_existing_daemon_token_secret_stays_out_of_helm_manifest(self):
+        docs=self.render('buildctlDaemon.auth.existingSecretName=external-daemon-token')
+        self.assertFalse(any(d.get('kind')=='Secret' and d['metadata']['name']=='external-daemon-token' for d in docs))
+        self.assertFalse(any(d.get('kind')=='Secret' and d['metadata']['name']=='buildkit-service-buildctl-daemon-token' for d in docs))
+        daemon=next(d for d in docs if d.get('kind')=='Deployment' and d['metadata']['name']=='buildkit-service-buildctl-daemon')
+        volumes=daemon['spec']['template']['spec']['volumes']
+        self.assertEqual(next(v for v in volumes if v['name']=='daemon-token')['secret']['secretName'],'external-daemon-token')
+
     def test_pod_identity_otel_secret_refs_and_monitor_ports(self):
         docs=self.render('observability.workerMetrics.enabled=true','observability.workerState.enabled=true','observability.tracing.enabled=true','observability.tracing.endpoint=https://collector:4317','observability.tracing.headersSecretName=otel-headers','observability.tracing.caSecretName=otel-ca','observability.podMonitor.enabled=true','observability.prometheusRule.enabled=true','observability.dashboard.enabled=true')
         monitors=[d for d in docs if d.get('kind')=='PodMonitor']

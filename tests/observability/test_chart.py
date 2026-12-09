@@ -36,6 +36,19 @@ class ChartTests(unittest.TestCase):
         volumes=daemon['spec']['template']['spec']['volumes']
         self.assertEqual(next(v for v in volumes if v['name']=='daemon-token')['secret']['secretName'],'external-daemon-token')
 
+    def test_private_daemon_service_is_opt_in_and_targets_same_pods(self):
+        default=self.render()
+        self.assertFalse(any(d.get('kind')=='Service' and d['metadata']['name']=='buildctl-daemon-private' for d in default))
+        docs=self.render('buildctlDaemon.privateService.enabled=true','buildctlDaemon.privateService.allocateLoadBalancerNodePorts=false','buildctlDaemon.publicService.enabled=true')
+        services={d['metadata']['name']:d for d in docs if d.get('kind')=='Service'}
+        private=services['buildctl-daemon-private']['spec']
+        self.assertEqual(private['type'],'LoadBalancer')
+        self.assertFalse(private['allocateLoadBalancerNodePorts'])
+        self.assertEqual(private['ports'][0]['port'],80)
+        self.assertEqual(private['ports'][0]['targetPort'],'http')
+        self.assertEqual(private['selector'],services['buildkit-service-buildctl-daemon']['spec']['selector'])
+        self.assertEqual(private['selector'],services['buildctl-daemon-public']['spec']['selector'])
+
     def test_pod_identity_otel_secret_refs_and_monitor_ports(self):
         docs=self.render('observability.workerMetrics.enabled=true','observability.workerState.enabled=true','observability.tracing.enabled=true','observability.tracing.endpoint=https://collector:4317','observability.tracing.headersSecretName=otel-headers','observability.tracing.caSecretName=otel-ca','observability.podMonitor.enabled=true','observability.prometheusRule.enabled=true','observability.dashboard.enabled=true')
         monitors=[d for d in docs if d.get('kind')=='PodMonitor']

@@ -1,0 +1,26 @@
+{{- if and .Values.buildkit.enabled .Values.buildctlDaemon.enabled .Values.buildctlDaemon.privateService.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.buildctlDaemon.privateService.name | quote }}
+  namespace: {{ include "buildkit-service.namespace" . }}
+  labels:
+    {{- include "buildkit-service.labels" . | nindent 4 }}
+    app.kubernetes.io/component: buildctl-daemon
+  {{- with .Values.buildctlDaemon.privateService.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.buildctlDaemon.privateService.type }}
+  externalTrafficPolicy: {{ .Values.buildctlDaemon.privateService.externalTrafficPolicy }}
+  allocateLoadBalancerNodePorts: {{ .Values.buildctlDaemon.privateService.allocateLoadBalancerNodePorts }}
+  ports:
+    - name: {{ .Values.buildctlDaemon.container.portName }}
+      port: {{ .Values.buildctlDaemon.privateService.port }}
+      protocol: {{ .Values.buildctlDaemon.privateService.protocol }}
+      targetPort: {{ .Values.buildctlDaemon.privateService.targetPort }}
+  selector:
+    {{- include "buildkit-service.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: buildctl-daemon
+{{- end }}

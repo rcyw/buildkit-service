@@ -260,6 +260,19 @@ buildctlDaemon:
     port: 80
     targetPort: http
     protocol: TCP
+  privateService:
+    # Optional private LoadBalancer for clients elsewhere in the same VPC.
+    # Keep the ClusterIP Service for in-cluster callers.
+    enabled: false
+    name: buildctl-daemon-private
+    type: LoadBalancer
+    port: 80
+    targetPort: http
+    protocol: TCP
+    externalTrafficPolicy: Cluster
+    # Set false only when the cloud load balancer can target pod ENIs directly.
+    allocateLoadBalancerNodePorts: true
+    annotations: {}
   publicService:
     # Disabled by default: the API uses Bearer authentication but does not
     # terminate TLS. Prefer port-forwarding or an HTTPS ingress/reverse proxy.
